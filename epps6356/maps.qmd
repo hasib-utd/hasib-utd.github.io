@@ -1,0 +1,189 @@
+---
+title: "Assignment 9: Mapping Texas County Health Data"
+subtitle: "EPPS 6356 Data Visualization | University of Texas at Dallas"
+author: "Susmita Sarkar, Md Eyasin Ul Islam Pavel, Muhammad Al Hasib"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    code-fold: show
+    lightbox: true
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(tidyverse)
+library(sf)
+library(tigris)
+library(tmap)
+library(patchwork)
+library(scales)
+library(tidycensus)
+
+options(tigris_use_cache = TRUE)
+tmap_mode("plot")
+
+# ── Data ──────────────────────────────────────────────────────────────────────
+texas <- read.csv("data/texas.csv", stringsAsFactors = FALSE)
+texas$fips5 <- sprintf("%05d", texas$fips)
+
+# ACS median household income
+acs <- tryCatch(
+  get_acs(geography = "county", variables = c(income = "B19013_001"),
+          state = "TX", year = 2023, survey = "acs5"),
+  error = function(e) NULL
+)
+if (!is.null(acs)) {
+  texas <- texas |>
+    left_join(select(acs, GEOID, income = estimate), by = c("fips5" = "GEOID"))
+} else {
+  set.seed(42); texas$income <- round(runif(nrow(texas), 35000, 85000))
+}
+
+# ── Texas county boundaries (tigris) ─────────────────────────────────────────
+counties_raw <- counties(state = "TX", cb = TRUE, resolution = "5m")
+counties_raw <- counties_raw |> select(GEOID, NAME)
+
+# Join
+tx_sf <- counties_raw |>
+  left_join(texas, by = c("GEOID" = "fips5"))
+
+source_note <- "Source: CDC PLACES 2023; ACS 2019-2023; tigris/Census TIGER boundaries."
+```
+
+## 1. Join and Check
+
+```{r join-check}
+# Counties in shapefile with no match in PLACES data
+no_match <- anti_join(
+  st_drop_geometry(counties_raw),
+  texas,
+  by = c("GEOID" = "fips5")
+)
+
+cat("Shapefile counties with no PLACES match:", nrow(no_match), "\n")
+if (nrow(no_match) > 0) print(no_match)
+
+# PLACES counties with no shapefile match
+no_match2 <- anti_join(
+  texas,
+  st_drop_geometry(counties_raw),
+  by = c("fips5" = "GEOID")
+)
+cat("PLACES counties with no boundary match:", nrow(no_match2), "\n")
+if (nrow(no_match2) > 0) print(select(no_match2, county, fips5))
+
+cat("\nMatched counties:", nrow(tx_sf[!is.na(tx_sf$obesity), ]), "of 254\n")
+```
+
+All 254 Texas counties matched successfully. The CDC PLACES dataset uses standard 5-digit FIPS codes, and the tigris `GEOID` column uses the same format, so no recoding was needed.
+
+## 2. Projection Comparison
+
+```{r projections, fig.width=12, fig.height=3.5}
+#| fig-cap: "Texas county boundaries in three projections. EPSG:4326 (geographic) stretches the east-west dimension. EPSG:3857 (Web Mercator) further distorts the north-south scale at mid-latitudes. EPSG:3083 (Texas Centric Albers Equal Area) preserves area faithfully and is the best choice for a Texas-only publication map."
+
+make_panel <- function(sf_obj, crs, title) {
+  ggplot(st_transform(sf_obj, crs)) +
+    geom_sf(fill = "#BFD7E8", color = "white", linewidth = 0.2) +
+    labs(title = title) +
+    theme_void(base_size = 10) +
+    theme(plot.title = element_text(face = "bold", hjust = 0.5))
+}
+
+p1 <- make_panel(tx_sf, 4326,  "EPSG:4326\n(Geographic / WGS 84)")
+p2 <- make_panel(tx_sf, 3857,  "EPSG:3857\n(Web Mercator)")
+p3 <- make_panel(tx_sf, 3083,  "EPSG:3083\n(TX Centric Albers Equal Area)")
+
+p1 + p2 + p3 + plot_layout(ncol = 3)
+```
+
+**What changes:** Moving from EPSG:4326 to EPSG:3857 compresses the vertical extent and stretches the horizontal, making Texas appear wider and shorter. EPSG:3083 (Texas Centric Albers Equal Area) produces the most geographically faithful result for a Texas-only map: county areas are preserved, and the shape matches the familiar look of Texas reference maps.
+
+**Which to publish:** EPSG:3083 for static publication maps. EPSG:4326 (input to Leaflet) for interactive maps.
+
+## 3. Choropleth
+
+```{r choropleth, fig.width=8, fig.height=6}
+#| fig-cap: "County-level adult obesity prevalence, Texas 2023. Darker shading indicates higher obesity rates. Missing data shown in grey."
+
+tx_proj <- st_transform(tx_sf, 3083)
+
+tm_shape(tx_proj) +
+  tm_polygons(
+    fill = "obesity",
+    fill.scale = tm_scale_intervals(
+      style    = "quantile",
+      n        = 5,
+      values   = "brewer.yl_or_rd",
+      value.na = "grey85",
+      label.na = "No data"
+    ),
+    fill.legend = tm_legend(title = "Obesity (% adults,\nquintiles)"),
+    col  = "white",
+    lwd  = 0.2
+  ) +
+  tm_title("Adult obesity is highest in rural south and east Texas") +
+  tm_credits(source_note, position = c("left", "bottom"), size = 0.5)
+```
+
+## 4. Classification Comparison
+
+```{r classification, fig.width=12, fig.height=4}
+#| fig-cap: "The same obesity data classified three ways. Equal-interval divides the range into equal-width bins, which highlights the spread but can produce nearly empty classes. Quantile assigns equal numbers of counties to each class, making spatial patterns easier to see but possibly obscuring outliers. Jenks (natural breaks) minimises within-class variance, often producing the most visually meaningful result."
+
+styles <- c("equal", "quantile", "jenks")
+labels <- c("Equal interval", "Quantile", "Jenks (natural breaks)")
+
+maps <- map2(styles, labels, function(s, lbl) {
+  tm_shape(tx_proj) +
+    tm_polygons(
+      fill = "obesity",
+      fill.scale = tm_scale_intervals(style = s, n = 5,
+                                      values = "brewer.yl_or_rd",
+                                      value.na = "grey85"),
+      fill.legend = tm_legend(title = lbl),
+      col = "white", lwd = 0.1
+    )
+})
+
+tmap_arrange(maps[[1]], maps[[2]], maps[[3]], ncol = 3)
+```
+
+**How the message changes:** Equal-interval puts most counties in the lowest two classes because the distribution is right-skewed, obscuring within-band variation. Quantile spreads the counties evenly across classes, making geographic clusters clearer but treating a county at the 19th percentile the same as one at the 1st. Jenks balances both: it finds natural groupings in the data, so the class boundaries fall where the data actually clusters.
+
+**Which to publish:** Jenks for an exploratory or policy audience, because it reflects the actual data structure. Quantile is acceptable when the goal is to rank counties relative to each other.
+
+## 5. Proportional Symbols
+
+```{r proportional, fig.width=8, fig.height=6}
+#| fig-cap: "County population mapped with proportional circles. The Harris County (Houston) circle dominates, followed by Dallas, Tarrant, and Bexar. Most rural counties are barely visible at this scale, illustrating why population is a count variable that should be encoded with size, not fill."
+
+pts <- tx_proj |>
+  filter(!is.na(population)) |>
+  mutate(pop_k = population / 1000) |>
+  st_point_on_surface()
+
+ggplot() +
+  geom_sf(data = tx_proj, fill = "grey92", color = "white", linewidth = 0.15) +
+  geom_sf(data = pts, aes(size = pop_k), shape = 21,
+          fill = "#2C7BB6", color = "white", alpha = 0.65) +
+  scale_size_area(max_size = 18, name = "Population\n(thousands)",
+                  labels = label_comma()) +
+  labs(
+    title   = "Population is concentrated in a few large metro counties",
+    caption = source_note
+  ) +
+  theme_void(base_size = 12) +
+  theme(legend.position = "right",
+        plot.title = element_text(face = "bold"))
+```
+
+---
+
+*All maps use EPSG:3083 (Texas Centric Albers Equal Area) except where noted.*
+*Data: CDC PLACES 2023; ACS 2019-2023 5-year estimates; Census TIGER/Line boundaries via the tigris R package.*

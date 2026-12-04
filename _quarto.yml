@@ -117,7 +117,13 @@ website:
             href: epps6356/assignment06.html
 
           - text: "Assignment 07"
-            href: epps6356/assignment07.html  
+            href: epps6356/assignment07.html
+
+          - text: "Assignment 08"
+            href: epps6356/assignment08.html
+
+          - text: "Assignment 09"
+            href: epps6356/assignment09.html  
         
   page-footer:
     center: "© 2026 Muhammad Al Hasib"

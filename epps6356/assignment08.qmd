@@ -1,0 +1,83 @@
+---
+title: "Assignment 8: Interactive Health Dashboard"
+subtitle: "EPPS 6356 Data Visualization | University of Texas at Dallas"
+author: "Susmita Sarkar, Md Eyasin Ul Islam Pavel, Muhammad Al Hasib"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+execute:
+  echo: false
+---
+
+## Overview
+
+This assignment builds an interactive dashboard that visualizes adult health outcome data for all 254 Texas counties. The dashboard uses CDC PLACES county-level estimates (obesity, diabetes, high blood pressure, high cholesterol, smoking, and physical inactivity) merged with median household income from the American Community Survey (ACS 2019-2023, variable B19013). The goal is to let a public health researcher or policy analyst quickly see which counties are worst off and what factors correlate with high obesity rates.
+
+The dashboard was built as a Quarto dashboard (`format: dashboard`) with `server: shiny`, deployed to shinyapps.io, and embedded below.
+
+---
+
+## Project Plan
+
+### Question
+
+How does adult obesity prevalence vary across Texas counties, and what associations exist with other chronic health conditions and socioeconomic characteristics?
+
+### Data
+
+- **CDC PLACES 2023:** county-level crude prevalence rates for 6 adult health outcomes, all 254 Texas counties.
+- **ACS 2019-2023 (B19013):** median household income by county, retrieved via the `tidycensus` R package.
+- **Derived variable:** county size class based on Census population (4 groups: Rural, Small, Mid-size, Large).
+
+### Charts
+
+Five chart types address different aspects of the data:
+
+| Chart | Type (Abela) | Purpose |
+|---|---|---|
+| Obesity vs. diabetes scatter | Chart 9 (Scatter) | Association between two continuous health outcomes |
+| Mean obesity by size group | Chart 3 (Bar) | Comparison across population categories with error bars |
+| Obesity vs. income bubble | Chart 9 (Scatter/Bubble) | Three-variable relationship: income, obesity, population |
+| Mean obesity by income quartile | Chart 3 (Bar) | Gradient across income groups |
+| Explorer scatter (variable-selectable) | Chart 9 (Scatter) | Flexible analysis of any health variable vs. obesity |
+
+### Interaction
+
+Users can filter by county size group, select the x-axis variable, and set how many counties are highlighted in the Explorer tab. A single `reactive()` object feeds all charts and the data table, ensuring consistency across panels.
+
+### Deployment
+
+Deployed to shinyapps.io (hasib-utd account) and embedded via iframe.
+
+---
+
+## Dashboard
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/assignment08/"
+  width="100%"
+  height="900px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the dashboard does not load, open it directly at [hasib-utd.shinyapps.io/assignment08](https://hasib-utd.shinyapps.io/assignment08/).*
+
+---
+
+## Reflection
+
+The key design decision in this dashboard is the shared `reactive()`: one filtered data frame, derived from the county size group checkboxes, drives every chart, value box, and table on screen. When a user deselects "Rural," every panel updates together. This prevents the common dashboard failure mode where two charts show different subsets of the data because they each filter independently.
+
+The income variable is not in the CDC PLACES dataset. Pulling it from the Census Bureau at app startup via `tidycensus::get_acs()` demonstrates how a Shiny app can be a live data pipeline rather than a static visualization of a pre-built file. A `tryCatch()` block handles Census API failures gracefully, falling back to synthetic data so the app remains functional even without a Census API key.
+
+Bubble size encoding (population) on the income scatter plot follows the Abela decision-tree principle that a third continuous variable should be encoded with size, not color, so the two-axis position channel remains free for the main comparison.
+
+---
+
+*Source: CDC PLACES: Local Data for Better Health, County Data 2023 release; U.S. Census Bureau ACS 2019-2023 5-year estimates. 254 Texas counties.*

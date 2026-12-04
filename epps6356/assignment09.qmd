@@ -1,0 +1,82 @@
+---
+title: "Assignment 9: Mapping Texas County Health Data"
+subtitle: "EPPS 6356 Data Visualization | University of Texas at Dallas"
+author: "Susmita Sarkar, Md Eyasin Ul Islam Pavel, Muhammad Al Hasib"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+execute:
+  echo: false
+---
+
+## Overview
+
+This assignment extends the Texas county health dataset into spatial analysis. Using the `tigris` package for county boundaries and `tmap` / `ggplot2::geom_sf()` for static maps, we answer two questions: Where in Texas are health outcomes worst? And what mapping decisions (projection, classification, visual encoding) affect what a reader sees?
+
+Assignment 9 has three parts: static maps in a standalone R Markdown document (Part A/B), and a reactive Leaflet choropleth added to the Assignment 8 dashboard (Part C).
+
+---
+
+## Part A and B: Static Maps
+
+The static maps page covers five topics:
+
+1. **Join and check:** Joining tigris county boundaries to CDC PLACES data by 5-digit FIPS code and verifying that all 254 counties matched.
+2. **Projection comparison:** EPSG:4326 (geographic), EPSG:3857 (Web Mercator), and EPSG:3083 (Texas Centric Albers Equal Area) side by side.
+3. **Choropleth:** Obesity prevalence with a quantile color scale (5 classes, YlOrRd palette), projected in EPSG:3083.
+4. **Classification comparison:** The same obesity data shown with equal-interval, quantile, and Jenks (natural breaks) classification.
+5. **Proportional symbols:** County population mapped with proportional circles on a grey base.
+
+```{=html}
+<iframe
+  src="maps.html"
+  width="100%"
+  height="900px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the frame does not load, open [maps.html](maps.html) directly.*
+
+---
+
+## Part C: Reactive Leaflet Map (in Dashboard)
+
+A third tab, "Map," was added to the Assignment 8 dashboard. It contains:
+
+- A sidebar with a **variable selector** (obesity, diabetes, high blood pressure, high cholesterol) and a **county size group filter**.
+- Two **value boxes** showing the number of counties displayed and the median value of the selected variable.
+- A **Leaflet choropleth** using `leafletProxy()` for reactive updates: the base tile layer renders once, and only the polygons and legend are replaced when inputs change.
+- A **Top-15 ranked bar chart** that updates alongside the map.
+
+The Leaflet map uses EPSG:4326 input (tigris returns WGS 84 by default) and Web Mercator (EPSG:3857) display tiles, which is the standard setup for Leaflet with OpenStreetMap/CartoDB tiles.
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/assignment08/"
+  width="100%"
+  height="900px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*Navigate to the Map tab in the dashboard above. If the dashboard does not load, open it at [hasib-utd.shinyapps.io/assignment08](https://hasib-utd.shinyapps.io/assignment08/).*
+
+---
+
+## Key Spatial Design Decisions
+
+**Why EPSG:3083 for static maps?** Texas Centric Albers Equal Area is an equal-area projection, so county sizes on the map faithfully represent their actual land areas. Web Mercator inflates northern counties relative to southern ones, which is misleading when the visual task is comparing county sizes or reading a choropleth.
+
+**Why choropleth for rates, proportional symbols for counts?** Choropleth fills work correctly only for normalized variables (rates, percentages, ratios). Obesity prevalence is a rate and belongs on a choropleth. Population is a raw count, which should be encoded with the size channel (circles) rather than fill, because fill would reward large-area counties regardless of their actual population.
+
+**Classification:** Jenks (natural breaks) is preferred for publication because it places class boundaries where the data actually clusters, minimizing within-class variance. Quantile classification is acceptable when the goal is to rank counties relative to each other. Equal-interval is least suitable for right-skewed health data because most counties fall in the bottom one or two classes.
+
+---
+
+*Source: CDC PLACES: Local Data for Better Health, County Data 2023 release; U.S. Census Bureau TIGER/Line boundaries via the tigris R package; ACS 2019-2023 5-year estimates. 254 Texas counties.*
