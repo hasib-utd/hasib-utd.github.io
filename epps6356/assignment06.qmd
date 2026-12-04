@@ -1,0 +1,162 @@
+---
+title: "Assignment 6: Shiny Applications"
+subtitle: "EPPS 6356 Data Visualization | University of Texas at Dallas"
+author: "Muhammad Al Hasib"
+date: "2026-12-03"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    self-contained: true
+execute:
+  echo: false
+---
+
+## Overview
+
+This assignment explores the design and development of interactive Shiny web applications. Four apps were built across two categories: three apps that use R's built-in datasets (Parts 1 and 2), and one app that uses original data collected for this course (Part 4). All apps follow a consistent design philosophy: a single shared `reactive()` object feeds multiple outputs, bslib themes provide a polished interface, and inputs go beyond simple dropdowns to include sliders, radio buttons, and checkbox groups.
+
+---
+
+## Part 1: Styling and Theming
+
+### CSS vs. bslib for Fonts
+
+Two approaches exist for adding custom fonts to a Shiny app.
+
+**CSS import** (direct HTML): Add a `<link>` tag for a Google Font in the app's `<head>` section via `tags$head(tags$link(rel="stylesheet", href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro&display=swap"))`, then apply it in a `tags$style` block with `body { font-family: 'Source Sans Pro', sans-serif; }`. This method gives full CSS control and works in any Shiny app regardless of which UI builder is used.
+
+**bslib font_google()** (R-native): Pass `base_font = font_google("Source Sans Pro")` inside `bs_theme()`. bslib fetches the font and weaves it into the Bootstrap 5 token system, so it automatically inherits through headings, labels, inputs, and all Bootstrap components without additional CSS rules. It also works offline via font caching.
+
+**Comparison:** `font_google()` is more concise and integrates seamlessly with bslib's theming system, ensuring consistent typography across all Bootstrap components. Direct CSS gives finer control, such as applying different fonts to headings versus body text, or loading a self-hosted font. For projects already using bslib, `font_google()` is the natural choice; for apps with custom CSS or non-bslib UIs, the direct CSS import approach is more flexible.
+
+---
+
+## Part 2: Built-in Dataset Apps
+
+Three apps were built using R's built-in datasets. Each app demonstrates a shared `reactive()` driving multiple outputs and uses a distinct bslib bootswatch theme.
+
+### App 2a: Motor Trend Cars (mtcars)
+
+**Data:** 32 cars from Motor Trend US magazine, 1974. Variables include fuel efficiency (mpg), horsepower, weight, displacement, and cylinder count.
+
+**Inputs:**
+
+- Dropdown: x-axis variable (displacement, horsepower, weight, 1/4-mile time, or rear axle ratio)
+- Checkbox group: cylinder count filter (4, 6, or 8 cylinders)
+
+**Outputs (shared reactive):** A ggplot2 scatter plot of MPG vs. the selected variable, with car labels via `ggrepel` and a dashed regression line, plus a summary table of mean MPG, HP, and weight by cylinder group.
+
+**Theme:** bslib `flatly`, Source Sans Pro font.
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/app_mtcars/"
+  width="100%"
+  height="720px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the app does not load, open it directly at [hasib-utd.shinyapps.io/app_mtcars](https://hasib-utd.shinyapps.io/app_mtcars/).*
+
+---
+
+### App 2b: US Violent Crime Arrests (USArrests)
+
+**Data:** Violent crime arrest rates (murder, assault, rape per 100,000 residents) and urban population percentage for all 50 US states, 1973. Source: World Almanac and Book of Facts, 1975.
+
+**Inputs:**
+
+- Radio buttons: crime type (murder, assault, or rape)
+- Checkbox group: US region filter (Northeast, South, Midwest, West)
+- Slider: number of top-ranked states to display (5 to 50)
+
+**Outputs (shared reactive):** A horizontal bar chart of states ranked by arrest rate, colored by region, plus a data table showing all four crime variables and urban population for the filtered states.
+
+**Theme:** bslib `litera`, Lato font.
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/app_usarrests/"
+  width="100%"
+  height="800px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the app does not load, open it directly at [hasib-utd.shinyapps.io/app_usarrests](https://hasib-utd.shinyapps.io/app_usarrests/).*
+
+---
+
+### App 2c: US Population Growth (uspop)
+
+**Data:** US census population counts every 10 years from 1790 to 1970. Source: US Census Bureau, via R's built-in `uspop` time series.
+
+**Inputs:**
+
+- Range slider: start and end year (1790 to 1970, step 10)
+- Radio buttons: chart type (line chart or bar chart)
+
+**Outputs (shared reactive):** A ggplot2 line or bar chart of population in millions over the selected range, plus a text summary panel showing the period covered, number of census years, start and end population, and total growth percentage.
+
+**Theme:** bslib `minty`, Nunito font.
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/app_uspop/"
+  width="100%"
+  height="680px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the app does not load, open it directly at [hasib-utd.shinyapps.io/app_uspop](https://hasib-utd.shinyapps.io/app_uspop/).*
+
+---
+
+## Part 4: Original Data App — Texas County Health Dashboard
+
+**Data:** CDC PLACES county-level health estimates for all 254 Texas counties (2023 release). Eight health outcome variables: obesity, diabetes, high cholesterol, high blood pressure, current smoking, physical inactivity, lack of health insurance, and food insecurity. All values are crude prevalence (% of adults, not age-adjusted).
+
+**Inputs (3, with at least 2 non-dropdown):**
+
+- Dropdown: health measure to display (8 variables)
+- Checkbox group: county size group filter (Rural, Small, Mid-size, Large)
+- Slider: number of top-ranked counties to display (5 to 30)
+
+**Outputs (shared reactive):** A horizontal ranked bar chart showing the top-N counties for the selected health measure, colored by size group, plus a data table with sortable columns. A download button in the sidebar exports the currently filtered data as a CSV file.
+
+**Additional features:** `page_navbar()` layout with an Explorer tab and an About tab; `downloadButton()` for data export (Mastering Shiny Ch. 6); `validate()` with a user-friendly error message when no size group is selected.
+
+**Theme:** bslib `flatly`, Source Sans Pro font.
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/app_texas/"
+  width="100%"
+  height="860px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the app does not load, open it directly at [hasib-utd.shinyapps.io/app_texas](https://hasib-utd.shinyapps.io/app_texas/).*
+
+---
+
+## Reflection
+
+Building these four apps revealed several recurring design principles. Sharing a single `reactive()` object between multiple outputs is both a performance optimization and a design decision: it enforces the invariant that every panel on the screen is always showing the same slice of data. The first time a filter changes, the reactive recomputes once and all outputs update together, which prevents the disorienting flicker that occurs when outputs update at different speeds.
+
+The choice of bslib bootswatch themes was deliberate. Each app uses a different theme to demonstrate range, but within the Texas county app the `flatly` theme was chosen for the same reason it was used in the Hackathon 2.0 app: its clean sans-serif headings and muted sidebar background draw the eye toward the data rather than the chrome.
+
+The `downloadButton()` in the Texas app addresses a real use case: a public health researcher filtering to, say, the top 15 rural counties by obesity rate should be able to export exactly that view, not the full 254-county file. The download handler calls `filtered()` directly, so the exported CSV always matches what is on screen.
+
+---
+
+*Source: CDC PLACES: Local Data for Better Health, County Data 2023 release. 254 Texas counties. Crude prevalence rates, not age-adjusted.*
