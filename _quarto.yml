@@ -38,7 +38,7 @@ website:
             
           - text: "Assignment 04"
             href: assignment04.html
-            
+
           - text: "AI Disclosure: Course Project"
             href: Gohl_AI_Documentation.pdf
             
@@ -108,7 +108,13 @@ website:
             href: epps6356/assignment03.html
 
           - text: "Assignment 04"
-            href: epps6356/assignment04.html  
+            href: epps6356/assignment04.html
+
+          - text: "Assignment 05"
+            href: epps6356/assignment05.html
+
+          - text: "Assignment 07"
+            href: epps6356/assignment07.html  
         
   page-footer:
     center: "© 2026 Muhammad Al Hasib"

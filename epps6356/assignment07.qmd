@@ -1,0 +1,58 @@
+---
+title: "Assignment 7: Interactive Dashboard (Hackathon 2.0)"
+subtitle: "EPPS 6356 Data Visualization | University of Texas at Dallas"
+author: "Muhammad Al Hasib"
+date: "2026-12-03"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    self-contained: true
+execute:
+  echo: false
+---
+
+## Overview
+
+This assignment presents a team Shiny dashboard built for Hackathon 2.0. The app explores adult health outcomes across all 254 Texas counties using CDC PLACES county-level estimates (crude prevalence, % of adults). Three chart types from Abela's Chart Suggestions Thought-Starter are implemented as a single reactive application, all driven by one shared sidebar filter for county size group.
+
+**Data:** CDC PLACES, Texas county-level estimates. Eight health variables: obesity, diabetes, high cholesterol, high blood pressure, smoking, physical inactivity, lack of health insurance, and food insecurity. All values are crude prevalence (% of adults).
+
+**Chart types used:**
+
+- **Chart 9 (scatter):** distribution of two health variables across counties, with a Spearman correlation in the title and a dashed regression line
+- **Chart 18 (bubble):** relationship among three variables simultaneously, with county population encoded as bubble size
+- **Chart 3 (bar):** ranked comparison of counties on a chosen health measure, top N counties shown
+
+**Interactivity:** the sidebar filter by county size group (Rural, Small, Mid-size, Large) updates all three charts at once. Each chart also has its own variable selection menus. Hovering over any point or bar shows county name, size group, health values, and population.
+
+---
+
+## Live Dashboard
+
+```{=html}
+<iframe
+  src="https://hasib-utd.shinyapps.io/hackathon2/"
+  width="100%"
+  height="900px"
+  frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 6px;">
+</iframe>
+```
+
+*If the app does not load, open it directly at [hasib-utd.shinyapps.io/hackathon2](https://hasib-utd.shinyapps.io/hackathon2/).*
+
+---
+
+## Design Decisions
+
+**Why these three chart types?** Each chart type answers a different question about the same data. The scatter chart shows how two health burdens are jointly distributed across counties and whether counties that rank high on one also rank high on another. The bubble chart adds a third dimension (population) to that two-variable picture, making it possible to see whether large urban counties and small rural counties cluster differently. The bar chart shifts the question from distribution to ranking: which specific counties have the highest burden on a chosen measure?
+
+**Why county size as the shared filter?** Population size is a structural characteristic that shapes both health outcomes and health infrastructure access. Filtering by size group lets the viewer isolate whether a pattern holds across all county types or is driven by one tier (for example, whether the obesity-smoking correlation is stronger in rural counties than in large metro counties).
+
+**Why Spearman rather than Pearson?** Health rates across counties are not normally distributed and several variables have outliers (border counties, for instance, have notably higher uninsured and food insecurity rates). Spearman rank correlation is robust to those outliers and makes no normality assumption, so it gives a more honest summary of the monotonic relationship between any two variables.
+
+---
+
+*Source: CDC PLACES, Texas county-level estimates (crude prevalence, % of adults). 254 counties. Rates are not age-adjusted.*
